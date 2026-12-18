@@ -67,9 +67,9 @@ const CalendarApp = () => {
       <main className="calendar-main">
         <section className="intro-row">
           <div>
-            <p className="eyebrow"><Sparkles size={14} /> visão anual</p>
+            <p className="eyebrow"><Sparkles size={14} /> visão mensal</p>
             <h1>Calendário <span>2027</span></h1>
-            <p className="intro-copy">Todos os feriados nacionais e pontos facultativos em um só lugar.</p>
+            <p className="intro-copy">Navegue mês a mês e veja o significado de cada feriado.</p>
           </div>
           <div className="year-summary" aria-label="Resumo dos feriados">
             <div>
@@ -89,7 +89,7 @@ const CalendarApp = () => {
             <div className="panel-heading">
               <div>
                 <p className="panel-kicker">ano completo</p>
-                <h2>Feriados de 2027</h2>
+                <h2>Calendário mensal</h2>
               </div>
               <div className="legend" aria-label="Legenda">
                 <span><i className="legend-dot holiday-dot" /> feriado</span>
