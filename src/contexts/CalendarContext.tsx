@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 export interface CalendarEvent {
   id: string;
@@ -7,6 +7,7 @@ export interface CalendarEvent {
   date: string;
   time?: string;
   type: 'holiday' | 'commemorative' | 'event' | 'task';
+  isOptional?: boolean;
 }
 
 interface CalendarFilters {
@@ -16,14 +17,74 @@ interface CalendarFilters {
   showTasks: boolean;
 }
 
+type HolidayApiStatus = 'loading' | 'ready' | 'fallback';
+
 interface CalendarContextType {
   events: CalendarEvent[];
   filters: CalendarFilters;
+  holidayApiStatus: HolidayApiStatus;
   addEvent: (event: CalendarEvent) => void;
   updateFilters: (newFilters: Partial<CalendarFilters>) => void;
 }
 
+interface BrasilApiHoliday {
+  date: string;
+  name: string;
+  type: string;
+}
+
 const CalendarContext = createContext<CalendarContextType | undefined>(undefined);
+
+const createHoliday = (
+  id: string,
+  title: string,
+  date: string,
+  description: string,
+  isOptional = false,
+): CalendarEvent => ({
+  id,
+  title,
+  description,
+  date: new Date(`${date}T12:00:00`).toISOString(),
+  type: 'holiday',
+  isOptional,
+});
+
+const defaultHolidays2027: CalendarEvent[] = [
+  createHoliday('feriado-2027-01-01', 'Confraternização Universal', '2027-01-01', 'Feriado nacional'),
+  createHoliday('feriado-2027-02-08', 'Carnaval', '2027-02-08', 'Ponto facultativo', true),
+  createHoliday('feriado-2027-02-09', 'Carnaval', '2027-02-09', 'Ponto facultativo', true),
+  createHoliday('feriado-2027-02-10', 'Quarta-feira de Cinzas', '2027-02-10', 'Ponto facultativo até 14h', true),
+  createHoliday('feriado-2027-03-26', 'Paixão de Cristo', '2027-03-26', 'Feriado nacional'),
+  createHoliday('feriado-2027-04-21', 'Tiradentes', '2027-04-21', 'Feriado nacional'),
+  createHoliday('feriado-2027-05-01', 'Dia Mundial do Trabalho', '2027-05-01', 'Feriado nacional'),
+  createHoliday('feriado-2027-05-27', 'Corpus Christi', '2027-05-27', 'Ponto facultativo', true),
+  createHoliday('feriado-2027-09-07', 'Independência do Brasil', '2027-09-07', 'Feriado nacional'),
+  createHoliday('feriado-2027-10-12', 'Nossa Senhora Aparecida', '2027-10-12', 'Feriado nacional'),
+  createHoliday('feriado-2027-11-02', 'Finados', '2027-11-02', 'Feriado nacional'),
+  createHoliday('feriado-2027-11-15', 'Proclamação da República', '2027-11-15', 'Feriado nacional'),
+  createHoliday('feriado-2027-11-20', 'Dia da Consciência Negra', '2027-11-20', 'Feriado nacional'),
+  createHoliday('feriado-2027-12-25', 'Natal', '2027-12-25', 'Feriado nacional'),
+];
+
+const isBrasilApiHoliday = (value: unknown): value is BrasilApiHoliday => {
+  if (!value || typeof value !== 'object') return false;
+  const holiday = value as Record<string, unknown>;
+  return typeof holiday.date === 'string' && typeof holiday.name === 'string';
+};
+
+const mergeApiHolidays = (apiHolidays: BrasilApiHoliday[]): CalendarEvent[] => {
+  const apiEvents = apiHolidays.map((holiday) =>
+    createHoliday(
+      `api-${holiday.date}`,
+      holiday.name,
+      holiday.date,
+      holiday.type === 'national' ? 'Feriado nacional' : 'Feriado',
+    ),
+  );
+  const datesFromApi = new Set(apiEvents.map((event) => event.date.slice(0, 10)));
+  return [...apiEvents, ...defaultHolidays2027.filter((event) => !datesFromApi.has(event.date.slice(0, 10)))];
+};
 
 export const useCalendar = () => {
   const context = useContext(CalendarContext);
@@ -38,241 +99,47 @@ interface CalendarProviderProps {
 }
 
 export const CalendarProvider: React.FC<CalendarProviderProps> = ({ children }) => {
-  // Feriados brasileiros e datas comemorativas para 2025
-  const [events, setEvents] = useState<CalendarEvent[]>([
-    // Feriados nacionais 2025
-    {
-      id: 'feriado-1',
-      title: 'Confraternização Universal',
-      description: 'Feriado nacional',
-      date: new Date(2025, 0, 1).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-2',
-      title: 'Carnaval',
-      description: 'Feriado nacional',
-      date: new Date(2025, 2, 3).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-3',
-      title: 'Carnaval',
-      description: 'Feriado nacional',
-      date: new Date(2025, 2, 4).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-4',
-      title: 'Sexta-feira Santa',
-      description: 'Feriado nacional',
-      date: new Date(2025, 3, 18).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-5',
-      title: 'Tiradentes',
-      description: 'Feriado nacional',
-      date: new Date(2025, 3, 21).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-6',
-      title: 'Dia do Trabalhador',
-      description: 'Feriado nacional',
-      date: new Date(2025, 4, 1).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-7',
-      title: 'Corpus Christi',
-      description: 'Feriado nacional',
-      date: new Date(2025, 5, 19).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-8',
-      title: 'Revolução Constitucionalista',
-      description: 'Feriado estadual - São Paulo',
-      date: new Date(2025, 6, 9).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-9',
-      title: 'Independência do Brasil',
-      description: 'Feriado nacional',
-      date: new Date(2025, 8, 7).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-10',
-      title: 'Nossa Senhora Aparecida',
-      description: 'Feriado nacional',
-      date: new Date(2025, 9, 12).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-11',
-      title: 'Finados',
-      description: 'Feriado nacional',
-      date: new Date(2025, 10, 2).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-12',
-      title: 'Proclamação da República',
-      description: 'Feriado nacional',
-      date: new Date(2025, 10, 15).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-13',
-      title: 'Consciência Negra',
-      description: 'Feriado nacional',
-      date: new Date(2025, 10, 20).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-14',
-      title: 'Natal',
-      description: 'Feriado nacional',
-      date: new Date(2025, 11, 25).toISOString(),
-      type: 'holiday',
-    },
-    // Feriados específicos do Piauí
-    {
-      id: 'feriado-piaui-1',
-      title: 'Dia da Batalha do Jenipapo',
-      description: 'Feriado estadual - Piauí',
-      date: new Date(2025, 2, 13).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-piaui-2',
-      title: 'Dia de Nossa Senhora das Mercês',
-      description: 'Feriado estadual - Piauí',
-      date: new Date(2025, 8, 24).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-piaui-3',
-      title: 'Dia da Criação do Estado do Piauí',
-      description: 'Feriado estadual - Piauí',
-      date: new Date(2025, 9, 19).toISOString(),
-      type: 'holiday',
-    },
-    // Feriados estaduais adicionais
-    {
-      id: 'feriado-15',
-      title: 'Morte de Zumbi dos Palmares',
-      description: 'Feriado estadual - Alagoas',
-      date: new Date(2025, 10, 29).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-16',
-      title: 'São Jorge',
-      description: 'Feriado estadual - Rio de Janeiro',
-      date: new Date(2025, 3, 23).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-17',
-      title: 'Dia de São João',
-      description: 'Feriado em alguns estados do Nordeste',
-      date: new Date(2025, 5, 24).toISOString(),
-      type: 'holiday',
-    },
-    {
-      id: 'feriado-18',
-      title: 'São Pedro',
-      description: 'Feriado em alguns estados do Nordeste',
-      date: new Date(2025, 5, 29).toISOString(),
-      type: 'holiday',
-    },
-    // Datas comemorativas
-    {
-      id: 'comemorativa-1',
-      title: 'Dia dos Namorados',
-      description: 'Data comemorativa',
-      date: new Date(2025, 5, 12).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-2',
-      title: 'Início do Inverno',
-      description: 'Data comemorativa',
-      date: new Date(2025, 5, 21).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-3',
-      title: 'Dia das Mães',
-      description: 'Data comemorativa',
-      date: new Date(2025, 4, 11).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-4',
-      title: 'Dia dos Pais',
-      description: 'Data comemorativa',
-      date: new Date(2025, 7, 10).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-5',
-      title: 'Dia das Crianças',
-      description: 'Data comemorativa',
-      date: new Date(2025, 9, 12).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-6',
-      title: 'Festa Junina',
-      description: 'Data comemorativa',
-      date: new Date(2025, 5, 23).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-7',
-      title: 'Dia da Independência dos EUA',
-      description: 'Data comemorativa internacional',
-      date: new Date(2025, 6, 4).toISOString(),
-      type: 'commemorative',
-    },
-    {
-      id: 'comemorativa-8',
-      title: 'Halloween',
-      description: 'Data comemorativa internacional',
-      date: new Date(2025, 9, 31).toISOString(),
-      type: 'commemorative',
-    },
-  ]);
-  
+  const [events, setEvents] = useState<CalendarEvent[]>(defaultHolidays2027);
+  const [holidayApiStatus, setHolidayApiStatus] = useState<HolidayApiStatus>('loading');
   const [filters, setFilters] = useState<CalendarFilters>({
     showHolidays: true,
     showCommemorativeDates: true,
     showEvents: true,
     showTasks: true,
   });
-  
+
+  useEffect(() => {
+    const loadHolidays = async () => {
+      try {
+        const response = await fetch('https://brasilapi.com.br/api/feriados/v1/2027');
+        if (!response.ok) throw new Error('Não foi possível carregar os feriados');
+        const payload: unknown = await response.json();
+        if (!Array.isArray(payload)) throw new Error('Resposta de feriados inválida');
+        const apiHolidays = payload.filter(isBrasilApiHoliday);
+        if (apiHolidays.length === 0) throw new Error('Nenhum feriado retornado');
+        setEvents((currentEvents) => [
+          ...mergeApiHolidays(apiHolidays),
+          ...currentEvents.filter((event) => event.type !== 'holiday'),
+        ]);
+        setHolidayApiStatus('ready');
+      } catch {
+        setHolidayApiStatus('fallback');
+      }
+    };
+
+    void loadHolidays();
+  }, []);
+
   const addEvent = (event: CalendarEvent) => {
-    setEvents(prev => [...prev, event]);
+    setEvents((previousEvents) => [...previousEvents, event]);
   };
-  
+
   const updateFilters = (newFilters: Partial<CalendarFilters>) => {
-    setFilters(prev => ({ ...prev, ...newFilters }));
+    setFilters((previousFilters) => ({ ...previousFilters, ...newFilters }));
   };
-  
+
   return (
-    <CalendarContext.Provider
-      value={{
-        events,
-        filters,
-        addEvent,
-        updateFilters,
-      }}
-    >
+    <CalendarContext.Provider value={{ events, filters, holidayApiStatus, addEvent, updateFilters }}>
       {children}
     </CalendarContext.Provider>
   );

@@ -1,109 +1,128 @@
-
-import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Menu, Plus, Settings } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CalendarDays, ChevronDown, Menu, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import CalendarView from './CalendarView';
 import EventList from './EventList';
 import FilterPanel from './FilterPanel';
 import AddEventDialog from './AddEventDialog';
 import BottomNavigation from './BottomNavigation';
-import { CalendarProvider } from '../contexts/CalendarContext';
+import { useCalendar } from '../contexts/CalendarContext';
 
 const CalendarApp = () => {
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date(2027, 0, 1));
   const [showAddEvent, setShowAddEvent] = useState(false);
-  
-  const formatMonthYear = (date: Date) => {
-    return date.toLocaleDateString('pt-BR', { 
-      month: 'long', 
-      year: 'numeric' 
-    });
-  };
+  const { events, holidayApiStatus } = useCalendar();
+
+  const holidays = useMemo(
+    () => events.filter((event) => event.type === 'holiday' && !event.isOptional),
+    [events],
+  );
+  const optionalHolidays = useMemo(
+    () => events.filter((event) => event.type === 'holiday' && event.isOptional),
+    [events],
+  );
+
+  const formattedSelectedDate = selectedDate.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
 
   return (
-    <CalendarProvider>
-      <div className="min-h-screen bg-background text-foreground">
-        {/* Header */}
-        <header className="flex items-center justify-between p-4 border-b border-border">
-          <div className="flex items-center gap-3">
+    <div className="calendar-shell">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand-lockup">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Menu className="h-5 w-5" />
+                <Button className="icon-button mobile-menu-button" variant="ghost" size="icon" aria-label="Abrir menu">
+                  <Menu size={19} />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-80">
+              <SheetContent side="left" className="menu-sheet">
                 <FilterPanel />
               </SheetContent>
             </Sheet>
-            <h1 className="text-xl font-semibold capitalize">
-              {formatMonthYear(selectedDate)}
-            </h1>
+            <div className="brand-mark"><CalendarDays size={18} /></div>
+            <div>
+              <p className="brand-name">agenda</p>
+              <p className="brand-caption">calendário brasileiro</p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setSelectedDate(new Date())}
-            >
-              <CalendarIcon className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" size="icon">
-              <Settings className="h-5 w-5" />
+          <div className="topbar-actions">
+            <span className="api-status">
+              <span className={`status-dot ${holidayApiStatus}`} />
+              {holidayApiStatus === 'loading' && 'Atualizando feriados'}
+              {holidayApiStatus === 'ready' && 'Feriados sincronizados'}
+              {holidayApiStatus === 'fallback' && 'Calendário offline'}
+            </span>
+            <Button className="year-pill" variant="ghost" onClick={() => setSelectedDate(new Date(2027, 0, 1))}>
+              2027 <ChevronDown size={15} />
             </Button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Main Content */}
-        <main className="flex-1 p-4 space-y-4">
-          {/* Calendar */}
-          <Card>
-            <CardContent className="p-4">
-              <CalendarView 
-                selectedDate={selectedDate}
-                onDateSelect={setSelectedDate}
-              />
-            </CardContent>
-          </Card>
+      <main className="calendar-main">
+        <section className="intro-row">
+          <div>
+            <p className="eyebrow"><Sparkles size={14} /> visão anual</p>
+            <h1>Calendário <span>2027</span></h1>
+            <p className="intro-copy">Todos os feriados nacionais e pontos facultativos em um só lugar.</p>
+          </div>
+          <div className="year-summary" aria-label="Resumo dos feriados">
+            <div>
+              <strong>{holidays.length}</strong>
+              <span>feriados</span>
+            </div>
+            <div className="summary-divider" />
+            <div>
+              <strong>{optionalHolidays.length}</strong>
+              <span>pontos facultativos</span>
+            </div>
+          </div>
+        </section>
 
-          {/* Events for Selected Date */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
-                {selectedDate.toLocaleDateString('pt-BR', { 
-                  day: 'numeric',
-                  month: 'long',
-                  weekday: 'long'
-                })}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <div className="content-layout">
+          <section className="calendar-panel">
+            <div className="panel-heading">
+              <div>
+                <p className="panel-kicker">ano completo</p>
+                <h2>Feriados de 2027</h2>
+              </div>
+              <div className="legend" aria-label="Legenda">
+                <span><i className="legend-dot holiday-dot" /> feriado</span>
+                <span><i className="legend-dot optional-dot" /> facultativo</span>
+              </div>
+            </div>
+            <CalendarView selectedDate={selectedDate} onDateSelect={setSelectedDate} />
+          </section>
+
+          <aside className="details-panel">
+            <div className="details-date">
+              <p>data selecionada</p>
+              <h2>{formattedSelectedDate}</h2>
+              <span className="selected-year">2027</span>
+            </div>
+            <div className="details-divider" />
+            <div className="details-events">
               <EventList selectedDate={selectedDate} />
-              
-              {/* Add Event Button */}
-              <Button
-                className="w-full mt-4"
-                onClick={() => setShowAddEvent(true)}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Clique para adicionar um evento
-              </Button>
-            </CardContent>
-          </Card>
-        </main>
+            </div>
+            <Button className="add-event-button" onClick={() => setShowAddEvent(true)}>
+              <Plus size={17} /> adicionar evento
+            </Button>
+            <div className="details-note">
+              <RefreshCw size={14} />
+              <span>Os feriados são atualizados automaticamente pela API oficial de calendário.</span>
+            </div>
+          </aside>
+        </div>
+      </main>
 
-        {/* Bottom Navigation */}
-        <BottomNavigation />
-
-        {/* Add Event Dialog */}
-        <AddEventDialog
-          open={showAddEvent}
-          onOpenChange={setShowAddEvent}
-        />
-      </div>
-    </CalendarProvider>
+      <BottomNavigation />
+      <AddEventDialog open={showAddEvent} onOpenChange={setShowAddEvent} />
+    </div>
   );
 };
 

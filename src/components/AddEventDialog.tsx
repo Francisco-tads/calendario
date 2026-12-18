@@ -38,7 +38,7 @@ const AddEventDialog: React.FC<AddEventDialogProps> = ({
       return;
     }
     
-    const selectedDate = new Date(formData.date);
+    const selectedDate = new Date(`${formData.date}T12:00:00`);
     
     const newEvent = {
       id: Date.now().toString(),

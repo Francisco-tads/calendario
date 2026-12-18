@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { useCalendar } from '../contexts/CalendarContext';
+import { CalendarEvent, useCalendar } from '../contexts/CalendarContext';
 
 interface EventListProps {
   selectedDate: Date;
@@ -28,9 +28,9 @@ const EventList: React.FC<EventListProps> = ({ selectedDate }) => {
     });
   };
   
-  const getEventTypeLabel = (type: string) => {
-    switch (type) {
-      case 'holiday': return 'Feriado nacional';
+  const getEventTypeLabel = (event: CalendarEvent) => {
+    if (event.type === 'holiday') return event.isOptional ? 'Ponto facultativo' : 'Feriado nacional';
+    switch (event.type) {
       case 'commemorative': return 'Data comemorativa';
       case 'event': return 'Evento';
       case 'task': return 'Tarefa';
@@ -38,7 +38,7 @@ const EventList: React.FC<EventListProps> = ({ selectedDate }) => {
     }
   };
   
-  const getEventTypeColor = (type: string) => {
+  const getEventTypeColor = (type: CalendarEvent['type']): 'destructive' | 'default' | 'secondary' => {
     switch (type) {
       case 'holiday': return 'destructive';
       case 'commemorative': return 'default';
@@ -77,14 +77,14 @@ const EventList: React.FC<EventListProps> = ({ selectedDate }) => {
               {event.title}
             </h3>
             <p className="text-sm text-muted-foreground mt-1">
-              {event.description || getEventTypeLabel(event.type)}
+              {event.description || getEventTypeLabel(event)}
             </p>
             <div className="flex items-center gap-2 mt-2">
               <Badge 
-                variant={getEventTypeColor(event.type) as any}
+                variant={getEventTypeColor(event.type)}
                 className="text-xs"
               >
-                {getEventTypeLabel(event.type)}
+                {getEventTypeLabel(event)}
               </Badge>
               {event.time && (
                 <span className="text-xs text-muted-foreground">
