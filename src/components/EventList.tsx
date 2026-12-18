@@ -76,7 +76,8 @@ const EventList: React.FC<EventListProps> = ({ selectedDate }) => {
             <h3 className="font-medium text-foreground truncate">
               {event.title}
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="event-description text-sm text-muted-foreground mt-1">
+              {event.type === 'holiday' && <span className="event-description-label">O que é</span>}
               {event.description || getEventTypeLabel(event)}
             </p>
             <div className="flex items-center gap-2 mt-2">

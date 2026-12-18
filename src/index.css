@@ -514,6 +514,16 @@ p {
   font-size: 12px;
 }
 
+.event-description-label {
+  display: block;
+  margin-bottom: 4px;
+  color: hsl(var(--foreground) / 0.72);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .details-events .rounded-lg {
   border-color: transparent;
 }

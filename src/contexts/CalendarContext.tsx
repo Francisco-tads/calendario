@@ -50,21 +50,38 @@ const createHoliday = (
   isOptional,
 });
 
+const holidayExplanations: Record<string, string> = {
+  '2027-01-01': 'Celebra o início de um novo ano.',
+  '2027-02-08': 'Festa popular brasileira; ponto facultativo para órgãos públicos.',
+  '2027-02-09': 'Terça-feira de Carnaval; ponto facultativo para órgãos públicos.',
+  '2027-02-10': 'Marca o início da Quaresma; ponto facultativo até as 14h.',
+  '2027-03-26': 'Data cristã que recorda a crucificação de Jesus Cristo.',
+  '2027-04-21': 'Homenagem a Joaquim José da Silva Xavier, o Tiradentes.',
+  '2027-05-01': 'Celebra os trabalhadores e as conquistas sociais do trabalho.',
+  '2027-05-27': 'Celebra a Eucaristia; ponto facultativo para órgãos públicos.',
+  '2027-09-07': 'Comemora a Independência do Brasil, declarada em 1822.',
+  '2027-10-12': 'Celebra Nossa Senhora Aparecida, padroeira do Brasil.',
+  '2027-11-02': 'Dia dedicado à memória e à homenagem às pessoas falecidas.',
+  '2027-11-15': 'Comemora a Proclamação da República brasileira em 1889.',
+  '2027-11-20': 'Valoriza a cultura, a resistência e a história da população negra no Brasil.',
+  '2027-12-25': 'Celebra o nascimento de Jesus Cristo.',
+};
+
 const defaultHolidays2027: CalendarEvent[] = [
-  createHoliday('feriado-2027-01-01', 'Confraternização Universal', '2027-01-01', 'Feriado nacional'),
-  createHoliday('feriado-2027-02-08', 'Carnaval', '2027-02-08', 'Ponto facultativo', true),
-  createHoliday('feriado-2027-02-09', 'Carnaval', '2027-02-09', 'Ponto facultativo', true),
-  createHoliday('feriado-2027-02-10', 'Quarta-feira de Cinzas', '2027-02-10', 'Ponto facultativo até 14h', true),
-  createHoliday('feriado-2027-03-26', 'Paixão de Cristo', '2027-03-26', 'Feriado nacional'),
-  createHoliday('feriado-2027-04-21', 'Tiradentes', '2027-04-21', 'Feriado nacional'),
-  createHoliday('feriado-2027-05-01', 'Dia Mundial do Trabalho', '2027-05-01', 'Feriado nacional'),
-  createHoliday('feriado-2027-05-27', 'Corpus Christi', '2027-05-27', 'Ponto facultativo', true),
-  createHoliday('feriado-2027-09-07', 'Independência do Brasil', '2027-09-07', 'Feriado nacional'),
-  createHoliday('feriado-2027-10-12', 'Nossa Senhora Aparecida', '2027-10-12', 'Feriado nacional'),
-  createHoliday('feriado-2027-11-02', 'Finados', '2027-11-02', 'Feriado nacional'),
-  createHoliday('feriado-2027-11-15', 'Proclamação da República', '2027-11-15', 'Feriado nacional'),
-  createHoliday('feriado-2027-11-20', 'Dia da Consciência Negra', '2027-11-20', 'Feriado nacional'),
-  createHoliday('feriado-2027-12-25', 'Natal', '2027-12-25', 'Feriado nacional'),
+  createHoliday('feriado-2027-01-01', 'Confraternização Universal', '2027-01-01', holidayExplanations['2027-01-01']),
+  createHoliday('feriado-2027-02-08', 'Carnaval', '2027-02-08', holidayExplanations['2027-02-08'], true),
+  createHoliday('feriado-2027-02-09', 'Carnaval', '2027-02-09', holidayExplanations['2027-02-09'], true),
+  createHoliday('feriado-2027-02-10', 'Quarta-feira de Cinzas', '2027-02-10', holidayExplanations['2027-02-10'], true),
+  createHoliday('feriado-2027-03-26', 'Paixão de Cristo', '2027-03-26', holidayExplanations['2027-03-26']),
+  createHoliday('feriado-2027-04-21', 'Tiradentes', '2027-04-21', holidayExplanations['2027-04-21']),
+  createHoliday('feriado-2027-05-01', 'Dia Mundial do Trabalho', '2027-05-01', holidayExplanations['2027-05-01']),
+  createHoliday('feriado-2027-05-27', 'Corpus Christi', '2027-05-27', holidayExplanations['2027-05-27'], true),
+  createHoliday('feriado-2027-09-07', 'Independência do Brasil', '2027-09-07', holidayExplanations['2027-09-07']),
+  createHoliday('feriado-2027-10-12', 'Nossa Senhora Aparecida', '2027-10-12', holidayExplanations['2027-10-12']),
+  createHoliday('feriado-2027-11-02', 'Finados', '2027-11-02', holidayExplanations['2027-11-02']),
+  createHoliday('feriado-2027-11-15', 'Proclamação da República', '2027-11-15', holidayExplanations['2027-11-15']),
+  createHoliday('feriado-2027-11-20', 'Dia da Consciência Negra', '2027-11-20', holidayExplanations['2027-11-20']),
+  createHoliday('feriado-2027-12-25', 'Natal', '2027-12-25', holidayExplanations['2027-12-25']),
 ];
 
 const isBrasilApiHoliday = (value: unknown): value is BrasilApiHoliday => {
@@ -74,14 +91,18 @@ const isBrasilApiHoliday = (value: unknown): value is BrasilApiHoliday => {
 };
 
 const mergeApiHolidays = (apiHolidays: BrasilApiHoliday[]): CalendarEvent[] => {
-  const apiEvents = apiHolidays.map((holiday) =>
-    createHoliday(
+  const apiEvents = apiHolidays.map((holiday) => {
+    const localHoliday = defaultHolidays2027.find((event) => event.date.slice(0, 10) === holiday.date);
+    return createHoliday(
       `api-${holiday.date}`,
       holiday.name,
       holiday.date,
-      holiday.type === 'national' ? 'Feriado nacional' : 'Feriado',
-    ),
-  );
+      localHoliday?.description ?? (holiday.type === 'national'
+        ? 'Data reconhecida como feriado nacional no Brasil.'
+        : 'Data adotada como feriado no calendário consultado.'),
+      localHoliday?.isOptional ?? false,
+    );
+  });
   const datesFromApi = new Set(apiEvents.map((event) => event.date.slice(0, 10)));
   return [...apiEvents, ...defaultHolidays2027.filter((event) => !datesFromApi.has(event.date.slice(0, 10)))];
 };
